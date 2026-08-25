@@ -8,13 +8,11 @@
 // banner instead of trying (and failing) to connect.
 
 export const firebaseConfig = {
-const firebaseConfig = {
-  apiKey: "AIzaSyCb8HdHzKscXuc8VP_Ko8vwW5TTPMJ3MqQ",
-  authDomain: "leave--request.firebaseapp.com",
-  databaseURL: "https://leave--request-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "leave--request",
-  storageBucket: "leave--request.firebasestorage.app",
-  messagingSenderId: "541883414162",
-  appId: "1:541883414162:web:1fad1d7cc303dd7873d84b",
-  measurementId: "G-591S6T7TMY"
+  apiKey: "AIzaSyBdigGdkbFkOI8E1qk4FJtXDFZmPA_XraM",
+  authDomain: "leave-request-2.firebaseapp.com",
+  projectId: "leave-request-2",
+  storageBucket: "leave-request-2.firebasestorage.app",
+  messagingSenderId: "17788915559",
+  appId: "1:17788915559:web:4894b091e6e6c8fc9ae9c2",
+  measurementId: "G-VKFGGJNM4Q"
 };
