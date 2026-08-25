@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// Paste this into: Firebase Console → your project → Firestore Database →
+// Rules tab → replace everything → Publish. See README.md for details.
+//
+// There's no login system in this app (consultants just pick their name
+// from a list, and the admin view is gated by a client-side passcode —
+// see README's security note), so these rules intentionally allow anyone
+// to read and to create a well-formed request. They still block writes
+// that don't look like a real request, and block edits/deletes of
+// existing requests isn't attempted from the UI but is allowed here so
+// the "Cancel" button works; if you want cancels to also require the
+// admin passcode, that would need to move server-side (e.g. a Cloud
+// Function), which is out of scope for this simple version.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isValidRequest(data) {
+      return data.keys().hasOnly(['name', 'type', 'start', 'end', 'days', 'note', 'submittedAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() < 50
+        && data.type is string
+        && data.type in ['Annual Leave', 'Medical Leave', 'Conference', 'Other']
+        && data.start is string && data.start.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.end is string && data.end.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.days is number && data.days > 0 && data.days <= 200
+        && data.note is string && data.note.size() <= 200
+        && data.submittedAt is string;
+    }
+
+    match /leaveRequests/{requestId} {
+      allow read: if true;
+      allow create: if isValidRequest(request.resource.data);
+      allow delete: if true;
+      allow update: if false;
+    }
+  }
+}

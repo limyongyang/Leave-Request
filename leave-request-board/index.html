@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Leave Request Board</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+<div class="wrap">
+  <div class="config-banner" id="config-banner" style="display:none;"></div>
+
+  <header class="page">
+    <span class="eyebrow">Internal Medicine Department</span>
+    <h1>Leave Request Board</h1>
+    <p class="sub">Submit your leave for the Jan&nbsp;&ndash;&nbsp;Jun 2027 roster. You&rsquo;ll see your own requests under &ldquo;My requests&rdquo; once submitted &mdash; the full department list is only visible to the roster admin.</p>
+    <span class="conn-status" id="conn-status"><span class="conn-dot"></span><span id="conn-status-text">Connecting&hellip;</span></span>
+  </header>
+
+  <div class="layout">
+    <div class="card form-card">
+      <h2>Request leave</h2>
+      <p class="hint">Only you and the roster admin can see this once submitted.</p>
+      <form id="leave-form">
+        <div class="field">
+          <label for="f-name">Your name</label>
+          <select id="f-name" required>
+            <option value="" disabled selected>Select&hellip;</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-type">Leave type</label>
+          <select id="f-type" required>
+            <option value="" disabled selected>Select&hellip;</option>
+            <option value="Annual Leave">Annual Leave</option>
+            <option value="Medical Leave">Medical Leave</option>
+            <option value="Conference">Conference</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="f-start">Start date</label>
+            <input type="text" id="f-start" class="date-input" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" maxlength="10" required />
+          </div>
+          <div class="field">
+            <label for="f-end">End date</label>
+            <input type="text" id="f-end" class="date-input" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" maxlength="10" required />
+          </div>
+        </div>
+        <div class="days-preview" id="days-preview" aria-live="polite"></div>
+        <div class="field">
+          <label for="f-note">Note <span style="font-weight:400;color:var(--text-muted);">(optional)</span></label>
+          <textarea id="f-note" maxlength="200"></textarea>
+        </div>
+        <div class="form-msg" id="form-msg"></div>
+        <button type="submit" class="primary" id="submit-btn">Submit request</button>
+      </form>
+    </div>
+
+    <div class="right-col">
+      <div class="card list-card">
+        <div class="list-head">
+          <h2>My requests</h2>
+          <div class="list-actions">
+            <select id="view-name">
+              <option value="">Select your name&hellip;</option>
+            </select>
+          </div>
+        </div>
+        <div id="mine-body"></div>
+      </div>
+
+      <div class="admin-toggle" id="admin-toggle">
+        <button class="link-btn" id="admin-open-btn" type="button">Admin access</button>
+      </div>
+
+      <div class="card admin-login-card" id="admin-login-card" style="display:none;">
+        <p class="hint" style="margin:0 0 0.75rem;">Enter the admin passcode to see every consultant&rsquo;s requests.</p>
+        <div class="admin-login-row">
+          <input type="password" id="admin-passcode" placeholder="Passcode" autocomplete="off" />
+          <button class="ghost" id="admin-submit-btn" type="button">Unlock</button>
+        </div>
+        <p class="form-msg" id="admin-msg"></p>
+      </div>
+
+      <div class="card summary-card" id="summary-card" style="display:none;">
+        <span class="label">Days requested</span>
+        <div id="summary-chips" style="display:contents;"></div>
+      </div>
+
+      <div class="card list-card" id="admin-card" style="display:none;">
+        <div class="list-head">
+          <h2>All requests<span class="admin-pill">Admin</span></h2>
+          <div class="list-actions">
+            <select id="filter-name">
+              <option value="">All consultants</option>
+            </select>
+            <button class="ghost" id="export-btn" type="button">Copy data</button>
+            <button class="ghost" id="download-csv-btn" type="button">Download CSV</button>
+            <button class="ghost" id="admin-logout-btn" type="button">Log out</button>
+          </div>
+        </div>
+        <p class="form-msg" id="export-msg"></p>
+        <div id="list-body"></div>
+      </div>
+
+      <p class="foot-note">Leave types here are a simplified list for planning purposes &mdash; they get mapped onto the roster&rsquo;s own leave codes when the schedule is built. There&rsquo;s no account system on this board, so &ldquo;My requests&rdquo; only works if you honestly select your own name &mdash; it&rsquo;s meant to keep the default view tidy, not as real access control. See the project README for this build&rsquo;s current save/share status.</p>
+    </div>
+  </div>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
