@@ -8,6 +8,7 @@
 // banner instead of trying (and failing) to connect.
 
 export const firebaseConfig = {
+const firebaseConfig = {
   apiKey: "AIzaSyCb8HdHzKscXuc8VP_Ko8vwW5TTPMJ3MqQ",
   authDomain: "leave--request.firebaseapp.com",
   databaseURL: "https://leave--request-default-rtdb.asia-southeast1.firebasedatabase.app",
