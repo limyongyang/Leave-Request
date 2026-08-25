@@ -59,31 +59,21 @@
   var MIN_ISO = "2027-01-01";
   var MAX_ISO = "2027-06-30";
 
-  // "dd/mm/yyyy" -> { valid, iso }. Rejects malformed and out-of-calendar
-  // dates (e.g. 31/02/2027) rather than silently rolling them over.
-  function parseDMY(str) {
-    if (!str) return { valid: false };
-    var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(str.trim());
-    if (!m) return { valid: false };
-    var day = Number(m[1]), mon = Number(m[2]), year = Number(m[3]);
-    if (mon < 1 || mon > 12 || day < 1 || day > 31) return { valid: false };
-    var dt = new Date(Date.UTC(year, mon - 1, day));
-    if (dt.getUTCFullYear() !== year || dt.getUTCMonth() !== mon - 1 || dt.getUTCDate() !== day) {
-      return { valid: false };
-    }
-    var iso = year + "-" + String(mon).padStart(2, "0") + "-" + String(day).padStart(2, "0");
-    return { valid: true, iso: iso };
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
 
-  // auto-inserts slashes as the person types digits
-  function wireDateMask(el) {
-    el.addEventListener("input", function () {
-      var digits = el.value.replace(/\D/g, "").slice(0, 8);
-      var out = digits;
-      if (digits.length > 4) out = digits.slice(0, 2) + "/" + digits.slice(2, 4) + "/" + digits.slice(4);
-      else if (digits.length > 2) out = digits.slice(0, 2) + "/" + digits.slice(2);
-      el.value = out;
-    });
+  // The earliest selectable date: whichever is later, the roster window's
+  // start or today. Keeps the picker from ever offering a past date, even
+  // if this page is still in use once MIN_ISO itself is in the past.
+  function effectiveMinISO() {
+    var t = todayISO();
+    return t > MIN_ISO ? t : MIN_ISO;
+  }
+
+  function isValidISO(str) {
+    return typeof str === "string" && /^\d{4}-\d{2}-\d{2}$/.test(str);
   }
 
   // ---------- rendering the live view from state ----------
@@ -372,11 +362,9 @@
     var startStr = document.getElementById("f-start").value;
     var endStr = document.getElementById("f-end").value;
     var el = document.getElementById("days-preview");
-    if (!startStr || !endStr) { el.textContent = ""; return; }
-    var start = parseDMY(startStr), end = parseDMY(endStr);
-    if (!start.valid || !end.valid) { el.textContent = ""; return; }
-    if (end.iso < start.iso) { el.textContent = "End date is before start date."; return; }
-    var d = inclusiveDays(start.iso, end.iso);
+    if (!isValidISO(startStr) || !isValidISO(endStr)) { el.textContent = ""; return; }
+    if (endStr < startStr) { el.textContent = "End date is before start date."; return; }
+    var d = inclusiveDays(startStr, endStr);
     el.innerHTML = "<strong>" + d + "</strong> " + (d === 1 ? "day" : "days") + " requested";
   }
 
@@ -385,11 +373,31 @@
     try { sessionStorage.setItem("leaveBoardViewName", name); } catch (e) {}
   }
 
+  // Wires the two native date pickers so neither one can offer a past date
+  // or a date outside the roster window, and so the end-date picker can't
+  // go earlier than whatever start date is currently chosen.
+  function initDatePickers() {
+    var minIso = effectiveMinISO();
+    var startEl = document.getElementById("f-start");
+    var endEl = document.getElementById("f-end");
+
+    startEl.min = minIso;
+    startEl.max = MAX_ISO;
+    endEl.min = minIso;
+    endEl.max = MAX_ISO;
+
+    startEl.addEventListener("change", function () {
+      if (isValidISO(startEl.value)) {
+        endEl.min = startEl.value > minIso ? startEl.value : minIso;
+        if (endEl.value && endEl.value < endEl.min) endEl.value = "";
+      }
+      updateDaysPreview();
+    });
+    endEl.addEventListener("change", updateDaysPreview);
+  }
+
   function initForm() {
-    wireDateMask(document.getElementById("f-start"));
-    wireDateMask(document.getElementById("f-end"));
-    document.getElementById("f-start").addEventListener("input", updateDaysPreview);
-    document.getElementById("f-end").addEventListener("input", updateDaysPreview);
+    initDatePickers();
 
     document.getElementById("view-name").addEventListener("change", function () {
       setViewName(this.value);
@@ -407,26 +415,26 @@
 
       var name = document.getElementById("f-name").value;
       var type = document.getElementById("f-type").value;
-      var startStr = document.getElementById("f-start").value;
-      var endStr = document.getElementById("f-end").value;
+      var startIso = document.getElementById("f-start").value;
+      var endIso = document.getElementById("f-end").value;
       var note = document.getElementById("f-note").value.trim().slice(0, 200);
 
-      if (!name || !type || !startStr || !endStr) { showMsg("Please fill in every field.", "error"); return; }
+      if (!name || !type || !startIso || !endIso) { showMsg("Please fill in every field.", "error"); return; }
 
-      var start = parseDMY(startStr), end = parseDMY(endStr);
-      if (!start.valid || !end.valid) { showMsg("Enter dates as dd/mm/yyyy.", "error"); return; }
-      if (start.iso < MIN_ISO || start.iso > MAX_ISO || end.iso < MIN_ISO || end.iso > MAX_ISO) {
-        showMsg("Dates need to fall between 01/01/2027 and 30/06/2027.", "error");
+      if (!isValidISO(startIso) || !isValidISO(endIso)) { showMsg("Please pick both dates using the date picker.", "error"); return; }
+      var minIso = effectiveMinISO();
+      if (startIso < minIso || startIso > MAX_ISO || endIso < minIso || endIso > MAX_ISO) {
+        showMsg("Dates need to fall between " + fmtDate(minIso) + " and " + fmtDate(MAX_ISO) + " 2027.", "error");
         return;
       }
-      if (end.iso < start.iso) { showMsg("End date can’t be before the start date.", "error"); return; }
+      if (endIso < startIso) { showMsg("End date can’t be before the start date.", "error"); return; }
 
-      var days = inclusiveDays(start.iso, end.iso);
+      var days = inclusiveDays(startIso, endIso);
       var req = {
         name: name,
         type: type,
-        start: start.iso,
-        end: end.iso,
+        start: startIso,
+        end: endIso,
         days: days,
         note: note,
         submittedAt: new Date().toISOString()
@@ -445,6 +453,7 @@
       btn.textContent = "Submit request";
       if (ok) {
         document.getElementById("leave-form").reset();
+        document.getElementById("f-end").min = effectiveMinISO();
         updateDaysPreview();
         showMsg("Request submitted.", "info");
       }
